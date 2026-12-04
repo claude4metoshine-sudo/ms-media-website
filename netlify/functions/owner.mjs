@@ -37,60 +37,106 @@ button.ghost.on{background:var(--gold);color:#1a1200;border-color:var(--gold)}bu
 </main>
 <script>
 (function(){
-  var NAMES={all:"All",communion:"Communion & Birthdays",festival:"Festivals",wedding:"Weddings",decoration:"Decorations"};
-  var $=function(i){return document.getElementById(i)},list=[],tab="all";
-  function api(method,qs,body){return fetch("/api/admin"+(qs||""),{method:method,body:body}).then(function(r){if(r.status===401)location.reload();return r;});}
-  function load(){fetch("/api/gallery").then(function(r){if(!r.ok)throw new Error("Could not load gallery");return r.json();}).then(function(d){list=d;draw();}).catch(function(){$("msg").className="err";$("msg").textContent="Could not load the gallery. Refresh this page to try again.";});}
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var names={all:"All",communion:"Communion & Birthdays",festival:"Festivals",wedding:"Weddings",decoration:"Decorations"};
+  var items=[],active="all";
+  function message(text,kind){var el=$("msg");el.className=kind||"";el.textContent=text;}
+  window.addEventListener("error",function(e){message("Dashboard script error: "+(e.message||"Please refresh and try again."),"err");});
+  window.addEventListener("unhandledrejection",function(e){message("Dashboard error: "+(e.reason&&e.reason.message||"Please try again."),"err");});
+  async function request(method,query,body){
+    var response=await fetch("/api/admin"+(query||""),{method:method,body:body,credentials:"same-origin",cache:"no-store"});
+    var data={};try{data=await response.json();}catch(_){}
+    if(response.status===401){message("Your owner sign-in expired. Please sign in again.","err");throw new Error("Sign-in expired");}
+    if(!response.ok)throw new Error(data.error||("Server error "+response.status));
+    return data;
+  }
   function draw(){
-    $("tabs").innerHTML="";
-    Object.keys(NAMES).forEach(function(k){var b=document.createElement("button");b.type="button";b.className="ghost"+(k===tab?" on":"");b.textContent=NAMES[k];b.onclick=function(){tab=k;draw();};$("tabs").appendChild(b);});
-    var items=list.filter(function(p){return tab==="all"||p.category===tab;});
-    $("empty").hidden=items.length>0;$("grid").innerHTML="";
-    items.forEach(function(p){
-      var d=document.createElement("div");d.className="item";
-      var media=document.createElement(p.type==="video"?"video":"img");
-      if(p.type==="video"){media.src="/api/video/"+p.id;media.muted=true;media.playsInline=true;media.preload="metadata";}
-      else{media.src="/api/img/"+p.id;media.alt=p.caption||"";media.loading="lazy";}
-      var row=document.createElement("div"),s=document.createElement("span");s.textContent=(p.type==="video"?"Video · ":"Photo · ")+(p.caption||NAMES[p.category]);
-      var x=document.createElement("button");x.type="button";x.className="del";x.textContent="Delete";
-      x.onclick=function(){if(!confirm("Delete this "+(p.type==="video"?"video":"photo")+" from the website?"))return;x.disabled=true;api("DELETE","?id="+encodeURIComponent(p.id)).then(function(r){if(!r.ok)throw new Error("Delete failed");load();}).catch(function(){x.disabled=false;alert("Could not delete this item. Please try again.");});};
-      row.appendChild(s);row.appendChild(x);d.appendChild(media);d.appendChild(row);$("grid").appendChild(d);
+    var tabs=$("tabs"),grid=$("grid");tabs.innerHTML="";grid.innerHTML="";
+    Object.keys(names).forEach(function(key){
+      var b=document.createElement("button");b.type="button";b.className="ghost"+(key===active?" on":"");b.textContent=names[key];
+      b.onclick=function(){active=key;draw();};tabs.appendChild(b);
+    });
+    var shown=items.filter(function(x){return active==="all"||x.category===active;});
+    $("empty").hidden=shown.length!==0;
+    shown.forEach(function(item){
+      var card=document.createElement("div");card.className="item";
+      var media=document.createElement(item.type==="video"?"video":"img");
+      if(item.type==="video"){media.src="/api/video/"+encodeURIComponent(item.id);media.muted=true;media.playsInline=true;media.preload="metadata";}
+      else{media.src="/api/img/"+encodeURIComponent(item.id);media.alt=item.caption||"";media.loading="lazy";}
+      var row=document.createElement("div"),label=document.createElement("span"),del=document.createElement("button");
+      label.textContent=(item.type==="video"?"Video · ":"Photo · ")+(item.caption||names[item.category]||"Event");
+      del.type="button";del.className="del";del.textContent="Delete";
+      del.onclick=async function(){
+        if(!window.confirm("Delete this media from the website?"))return;
+        del.disabled=true;
+        try{await request("DELETE","?id="+encodeURIComponent(item.id));await load();message("Media deleted from your website.","good");}
+        catch(err){del.disabled=false;message("Delete failed: "+err.message,"err");}
+      };
+      row.appendChild(label);row.appendChild(del);card.appendChild(media);card.appendChild(row);grid.appendChild(card);
     });
   }
-  function shrink(file){return createImageBitmap(file).then(function(bmp){var sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error("Could not resize photo"));},"image/jpeg",.82);});});}
-  function status(message,kind){$("msg").className=kind||"";$("msg").textContent=message;}
-  $("upPhotos").onclick=function(){
-    var files=Array.prototype.slice.call($("photos").files),done=0,fail=0;
-    if(!files.length){status("Choose at least one photo.","err");return;}
-    $("upPhotos").disabled=true;
-    (function next(){if(!files.length){$("upPhotos").disabled=false;$("photos").value="";status(done+" photo(s) uploaded"+(fail?"; "+fail+" failed. Try those again.":". They are now in the gallery."),fail?"err":"good");load();return;}
-      var f=files.shift();status("Preparing photo "+(done+fail+1)+" of "+(done+fail+files.length+1)+"…");
-      shrink(f).then(function(blob){return api("POST","?category="+$("cat").value+"&caption="+encodeURIComponent($("cap").value),blob);}).then(function(r){if(!r.ok)throw new Error("Upload failed");done++;}).catch(function(){fail++;}).then(next);
-    })();
-  };
-  $("upVideos").onclick=function(){
-    var files=Array.prototype.slice.call($("videos").files),done=0,fail=0;
-    if(!files.length){status("Choose at least one MP4 or WebM video.","err");return;}
-    $("upVideos").disabled=true;
-    (function next(){if(!files.length){$("upVideos").disabled=false;$("videos").value="";status(done+" video(s) uploaded"+(fail?"; "+fail+" failed. Try those again.":". They are now in the gallery."),fail?"err":"good");load();return;}
-      var file=files.shift();
-      if(!/^video\/(mp4|webm)$/.test(file.type)||file.size>50*1024*1024||file.size===0){fail++;status("Skipped "+file.name+": choose MP4 or WebM up to 50 MB.");next();return;}
-      var uploadId=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
-      var chunkSize=3*1024*1024,count=Math.ceil(file.size/chunkSize),part=0;
-      function sendPart(){
-        if(part>=count){
-          var q="?action=video-finish&uploadId="+uploadId+"&count="+count+"&size="+file.size+"&contentType="+encodeURIComponent(file.type)+"&category="+$("cat").value+"&caption="+encodeURIComponent($("cap").value);
-          return api("POST",q).then(function(r){if(!r.ok)return r.json().then(function(d){throw new Error(d.error||"Could not finish video upload");});done++;next();});
-        }
-        var start=part*chunkSize,end=Math.min(file.size,start+chunkSize),blob=file.slice(start,end),current=part+1;
-        status("Uploading "+file.name+" · part "+current+" of "+count+" ("+Math.round(end/file.size*100)+"%)");
-        return api("POST","?action=video-chunk&uploadId="+uploadId+"&part="+part+"&category="+$("cat").value,blob)
-          .then(function(r){if(!r.ok)throw new Error("Video part upload failed");part++;return sendPart();});
+  async function load(){
+    try{var response=await fetch("/api/gallery",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("Gallery request failed ("+response.status+")");items=await response.json();draw();}
+    catch(err){message("Could not load your media list: "+err.message,"err");}
+  }
+  function jpegBlob(file){
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(file),img=new Image();
+      img.onload=function(){
+        try{
+          var scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+          var canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Your browser could not prepare this photo.");
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          canvas.toBlob(function(blob){URL.revokeObjectURL(url);if(blob)resolve(blob);else reject(new Error("Photo conversion failed. Try a JPG or PNG photo."));},"image/jpeg",0.82);
+        }catch(err){URL.revokeObjectURL(url);reject(err);}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("This image could not be opened. Try saving it as JPG first."));};
+      img.src=url;
+    });
+  }
+  $("upPhotos").addEventListener("click",async function(){
+    var files=Array.prototype.slice.call($("photos").files||[]),button=$("upPhotos"),success=0;
+    if(!files.length){message("Please choose one or more photos first.","err");return;}
+    button.disabled=true;
+    try{
+      for(var i=0;i<files.length;i++){
+        message("Preparing photo "+(i+1)+" of "+files.length+"…");
+        var blob=await jpegBlob(files[i]);
+        message("Uploading photo "+(i+1)+" of "+files.length+"…");
+        var query="?category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value);
+        await request("POST",query,blob);success++;
       }
-      sendPart().catch(function(e){fail++;status("Could not upload "+file.name+": "+e.message,"err");next();});
-    })();
-  };
-  $("out").onclick=function(){fetch("/api/login",{method:"DELETE"}).then(function(){location.reload();});};
+      $("photos").value="";
+      await load();
+      message(success+" photo(s) uploaded successfully. They are now listed below.","good");
+    }catch(err){message("Photo upload stopped: "+err.message+(success?" ("+success+" uploaded.)":""),"err");}
+    finally{button.disabled=false;}
+  });
+  $("upVideos").addEventListener("click",async function(){
+    var files=Array.prototype.slice.call($("videos").files||[]),button=$("upVideos"),success=0;
+    if(!files.length){message("Please choose an MP4 or WebM video first.","err");return;}
+    button.disabled=true;
+    try{
+      for(var f=0;f<files.length;f++){
+        var file=files[f];
+        if(!/^video\/(mp4|webm)$/.test(file.type)||file.size<1||file.size>50*1024*1024)throw new Error(file.name+": use MP4 or WebM up to 50 MB.");
+        var id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+        var chunkSize=3*1024*1024,count=Math.ceil(file.size/chunkSize);
+        for(var part=0;part<count;part++){
+          message("Uploading "+file.name+" · part "+(part+1)+" of "+count+"…");
+          await request("POST","?action=video-chunk&uploadId="+id+"&part="+part+"&category="+encodeURIComponent($("cat").value),file.slice(part*chunkSize,Math.min(file.size,(part+1)*chunkSize)));
+        }
+        await request("POST","?action=video-finish&uploadId="+id+"&count="+count+"&size="+file.size+"&contentType="+encodeURIComponent(file.type)+"&category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value));
+        success++;
+      }
+      $("videos").value="";await load();message(success+" video(s) uploaded successfully.","good");
+    }catch(err){message("Video upload stopped: "+err.message+(success?" ("+success+" uploaded.)":""),"err");}
+    finally{button.disabled=false;}
+  });
+  $("out").addEventListener("click",function(){fetch("/api/login",{method:"DELETE",credentials:"same-origin"}).finally(function(){location.reload();});});
+  message("Owner dashboard ready. Choose a photo and press Upload photos.","good");
   load();
 })();
 </script></body></html>`;
