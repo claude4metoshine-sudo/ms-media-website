@@ -1,151 +1,92 @@
 import { isOwner } from "../lib/auth.mjs";
 
 const APP = `<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>MS MEDIA | Owner dashboard</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>MS MEDIA · Studio</title>
 <style>
-:root{--bg:#07050f;--card:#14111f;--line:#2b2640;--text:#f3f0fa;--mute:#a49fb8;--gold:#ffb23e;--bad:#ff7a7a;--ok:#7ddc9c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Outfit,system-ui,sans-serif;padding:16px 16px 48px}
-main{max-width:760px;margin:0 auto}h1{font:800 1.5rem Manrope,Outfit,sans-serif;margin:8px 0 4px}h2{font:700 1.1rem Manrope,Outfit,sans-serif;margin:0 0 12px}
-p{color:var(--mute);margin:0 0 16px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
-label{display:block;font-weight:600;margin:12px 0 6px}input,select{width:100%;padding:14px;border-radius:10px;border:1px solid var(--line);background:#0d0a18;color:var(--text);font:inherit}
-button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:14px 22px;background:var(--gold);color:#1a1200;cursor:pointer;width:100%;margin-top:16px}
-button:disabled{opacity:.5}button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);width:auto;margin:0;padding:8px 14px;font-size:.9rem;white-space:nowrap}
-button.ghost.on{background:var(--gold);color:#1a1200;border-color:var(--gold)}button.del{background:var(--bad);color:#2a0000;width:auto;margin:0;padding:6px 12px;font-size:.85rem}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}#msg{min-height:1.5em;margin-top:12px;font-weight:600}.err{color:var(--bad)}.good{color:var(--ok)}
-.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.item{background:#0d0a18;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.item img,.item video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}
-.item div{padding:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.85rem}.item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.note{font-size:.9rem;color:var(--mute)}[hidden]{display:none!important}
-</style></head><body><main>
-<h1>MS MEDIA owner dashboard</h1><p>Upload and manage the photos and videos shown in your website gallery.</p>
-<section>
-  <h2>Add photos or videos</h2>
-  <label for="cat">Event type</label>
-  <select id="cat"><option value="communion">Holy Communion &amp; Birthdays</option><option value="festival">Festivals</option><option value="wedding">Weddings</option><option value="decoration">Decorations</option></select>
-  <label for="cap">Caption (optional)</label><input id="cap" maxlength="80" placeholder="e.g. Church feast, Thrissur">
-  <label for="photos">Photos (multiple allowed)</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-  <button id="upPhotos" type="button">Upload photos</button>
-  <label for="videos">Videos (MP4 or WebM, up to 50 MB each)</label><input id="videos" type="file" accept="video/mp4,video/webm" multiple>
-  <button id="upVideos" type="button">Upload videos</button>
-  <p class="note">Photos are resized before upload. Videos are sent in small parts; keep this page open until the upload finishes.</p>
-  <div id="msg" role="status" aria-live="polite"></div>
+:root{color-scheme:dark;--bg:#0b0b10;--panel:#13131b;--panel2:#191923;--line:#292936;--text:#f5f3f8;--muted:#9998a8;--gold:#eab65c;--gold2:#f7d28d;--green:#74d5a0;--red:#f08080}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:240px 1fr}
+aside{border-right:1px solid var(--line);padding:28px 18px;background:#101017;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 32px}.mark{width:38px;height:38px;border-radius:12px;background:var(--gold);color:#211706;display:grid;place-items:center;font-weight:900;font-size:19px}.brand b{display:block;letter-spacing:.12em;font-size:13px}.brand small{color:var(--muted);font-size:11px}
+.navlabel{font-size:10px;color:#737282;letter-spacing:.16em;font-weight:700;padding:0 10px 10px}.nav{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:10px;color:#d8d5df;margin:3px 0}.nav.active{background:#29251e;color:var(--gold2)}.nav svg{width:17px;height:17px;opacity:.9}.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding:18px 8px 0;color:var(--muted);font-size:11px}
+main{min-width:0;padding:30px clamp(18px,4vw,56px) 60px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}.eyebrow{color:var(--gold);font-size:10px;letter-spacing:.18em;font-weight:800}.top h1{font-size:27px;margin:4px 0 2px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0}.topright{display:flex;align-items:center;gap:12px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#29251e;color:var(--gold2);font-weight:800}
+.btn{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:#1a1a24;color:var(--text);font-weight:650}.btn.primary{background:var(--gold);border-color:var(--gold);color:#211706}.btn.danger{background:#321d21;border-color:#593036;color:#ffb0b0}.btn:disabled{opacity:.5;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.stat{padding:18px 20px}.stat small{color:var(--muted);display:block}.stat strong{font-size:26px;display:block;margin-top:5px}.stat span{font-size:11px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:16px;align-items:start}.panel{padding:20px}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.panel h2{font-size:15px;margin:0}.panelhead p{color:var(--muted);font-size:12px;margin:4px 0 0}
+label{display:block;color:#d8d5df;font-size:12px;font-weight:650;margin:14px 0 7px}input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#0d0d14;color:var(--text);outline:none}input:focus,select:focus{border-color:var(--gold)}
+.drop{border:1px dashed #494657;border-radius:11px;background:#101018;padding:20px;text-align:center;margin-top:10px}.drop strong{display:block;font-size:13px}.drop small{display:block;color:var(--muted);margin:4px 0 12px}.drop input{padding:8px;border:0;background:transparent;max-width:100%}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions .btn{flex:1}.hint{color:var(--muted);font-size:11px;margin:12px 0 0}.message{padding:10px 12px;border-radius:8px;background:#1b1b26;color:var(--muted);margin-top:14px;min-height:40px}.message.good{color:var(--green);background:#13251e}.message.err{color:#ffaaaa;background:#2a171b}
+.library{margin-top:18px}.filters{display:flex;gap:7px;flex-wrap:wrap}.filter{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:11px}.filter.active{color:var(--gold2);border-color:#80643a;background:#2b241a}
+.media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.media-card{border:1px solid var(--line);background:#101018;border-radius:11px;overflow:hidden;min-width:0}.preview{width:100%;aspect-ratio:4/3;display:block;object-fit:cover;background:#050508}.media-info{padding:10px}.media-title{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{font-size:10px;color:var(--muted);margin-top:3px}.media-actions{display:flex;gap:7px;margin-top:10px}.media-actions button{flex:1;padding:7px 5px;font-size:11px}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.signout{margin-top:16px;width:100%;text-align:left}.mobilebrand{display:none}
+[hidden]{display:none!important}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.shell{display:block}aside{display:none}main{padding:20px 14px 40px}.top{align-items:flex-start}.top h1{font-size:23px}.topright{gap:8px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:22px}.stat span{display:none}.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}}
+</style></head><body>
+<div class="shell">
+<aside><div class="brand"><div class="mark">M</div><div><b>MS MEDIA</b><small>CREATIVE STUDIO</small></div></div>
+<div class="navlabel">WORKSPACE</div><div class="nav active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</div>
+<div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Media library</div>
+<div class="navlabel" style="margin-top:25px">ACCOUNT</div><button class="btn signout" id="out">↪ &nbsp; Sign out</button><div class="sidefoot">MS MEDIA Owner Portal<br>Private workspace</div></aside>
+<main>
+<header class="top"><div><div class="eyebrow">OWNER WORKSPACE</div><h1>Good to see you.</h1><p class="sub">Manage the photos and videos displayed on your website.</p></div><div class="topright"><button class="btn" id="refresh">↻ Refresh</button><div class="avatar">M</div></div></header>
+<div class="stats"><div class="stat"><small>Uploaded media</small><strong id="total">—</strong><span>Items in your media library</span></div><div class="stat"><small>Photos</small><strong id="photosCount">—</strong><span>Images stored online</span></div><div class="stat"><small>Videos</small><strong id="videosCount">—</strong><span>Clips stored online</span></div></div>
+<div class="layout">
+<section class="panel"><div class="panelhead"><div><h2>Upload new media</h2><p>Add photos or videos to your public gallery.</p></div><span style="color:var(--gold);font-size:11px">＋ NEW</span></div>
+<label for="cat">Event category</label><select id="cat"><option value="communion">Holy Communion &amp; Birthdays</option><option value="festival">Festivals</option><option value="wedding">Weddings</option><option value="decoration">Decorations</option></select>
+<label for="cap">Caption</label><input id="cap" maxlength="80" placeholder="e.g. Elegant stage decoration">
+<div class="drop"><strong>Upload photos</strong><small>JPG, PNG or WebP · Select multiple files</small><input id="photoFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+<div class="drop"><strong>Upload videos</strong><small>MP4 or WebM · Up to 50 MB per video</small><input id="videoFiles" type="file" accept="video/mp4,video/webm" multiple></div>
+<div class="actions"><button class="btn primary" id="uploadPhotos">Upload photos</button><button class="btn primary" id="uploadVideos">Upload videos</button></div>
+<p class="hint">Keep this page open while files upload. Photos are automatically resized to make uploads faster.</p>
+<div id="message" class="message" role="status" aria-live="polite">Ready. Choose files to get started.</div>
 </section>
-<section><h2>Media on your website</h2><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div><p id="empty" hidden>No media here yet. Add some above.</p></section>
-<button class="ghost" id="out" type="button">Sign out</button>
-</main>
+<section class="panel"><div class="panelhead"><div><h2>Quick guide</h2><p>Keep your gallery fresh.</p></div></div>
+<div style="display:grid;gap:14px;color:var(--muted);font-size:12px">
+<div><b style="color:var(--text)">01 · Choose a category</b><br>Pick the event type before uploading.</div>
+<div><b style="color:var(--text)">02 · Add a caption</b><br>Give visitors a short description of the event.</div>
+<div><b style="color:var(--text)">03 · Manage your library</b><br>Preview, edit details or delete media below.</div>
+<div><b style="color:var(--text)">04 · Check your website</b><br>New uploads are listed in the public gallery.</div></div>
+<div style="border-top:1px solid var(--line);margin-top:22px;padding-top:17px"><a href="/gallery.html" target="_blank" style="color:var(--gold2);text-decoration:none;font-size:12px">View public gallery ↗</a></div>
+</section></div>
+<section class="panel library"><div class="panelhead"><div><h2>Media library</h2><p>Manage media uploaded through this dashboard.</p></div><span id="libraryCount" style="color:var(--muted);font-size:11px"></span></div>
+<div class="filters" id="filters"></div><div style="height:15px"></div><div class="media-grid" id="mediaGrid"></div><div class="empty" id="empty" hidden>No uploaded media in this category yet.</div>
+</section>
+</main></div>
 <script>
 (function(){
-  "use strict";
-  var $=function(id){return document.getElementById(id);};
-  var names={all:"All",communion:"Communion & Birthdays",festival:"Festivals",wedding:"Weddings",decoration:"Decorations"};
-  var items=[],active="all";
-  function message(text,kind){var el=$("msg");el.className=kind||"";el.textContent=text;}
-  window.addEventListener("error",function(e){message("Dashboard script error: "+(e.message||"Please refresh and try again."),"err");});
-  window.addEventListener("unhandledrejection",function(e){message("Dashboard error: "+(e.reason&&e.reason.message||"Please try again."),"err");});
-  async function request(method,query,body){
-    var response=await fetch("/api/admin"+(query||""),{method:method,body:body,credentials:"same-origin",cache:"no-store"});
-    var data={};try{data=await response.json();}catch(_){}
-    if(response.status===401){message("Your owner sign-in expired. Please sign in again.","err");throw new Error("Sign-in expired");}
-    if(!response.ok)throw new Error(data.error||("Server error "+response.status));
-    return data;
-  }
-  function draw(){
-    var tabs=$("tabs"),grid=$("grid");tabs.innerHTML="";grid.innerHTML="";
-    Object.keys(names).forEach(function(key){
-      var b=document.createElement("button");b.type="button";b.className="ghost"+(key===active?" on":"");b.textContent=names[key];
-      b.onclick=function(){active=key;draw();};tabs.appendChild(b);
-    });
-    var shown=items.filter(function(x){return active==="all"||x.category===active;});
-    $("empty").hidden=shown.length!==0;
-    shown.forEach(function(item){
-      var card=document.createElement("div");card.className="item";
-      var media=document.createElement(item.type==="video"?"video":"img");
-      if(item.type==="video"){media.src="/api/video/"+encodeURIComponent(item.id);media.muted=true;media.playsInline=true;media.preload="metadata";}
-      else{media.src="/api/img/"+encodeURIComponent(item.id);media.alt=item.caption||"";media.loading="lazy";}
-      var row=document.createElement("div"),label=document.createElement("span"),del=document.createElement("button");
-      label.textContent=(item.type==="video"?"Video · ":"Photo · ")+(item.caption||names[item.category]||"Event");
-      del.type="button";del.className="del";del.textContent="Delete";
-      del.onclick=async function(){
-        if(!window.confirm("Delete this media from the website?"))return;
-        del.disabled=true;
-        try{await request("DELETE","?id="+encodeURIComponent(item.id));await load();message("Media deleted from your website.","good");}
-        catch(err){del.disabled=false;message("Delete failed: "+err.message,"err");}
-      };
-      row.appendChild(label);row.appendChild(del);card.appendChild(media);card.appendChild(row);grid.appendChild(card);
-    });
-  }
-  async function load(){
-    try{var response=await fetch("/api/gallery",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("Gallery request failed ("+response.status+")");items=await response.json();draw();}
-    catch(err){message("Could not load your media list: "+err.message,"err");}
-  }
-  function jpegBlob(file){
-    return new Promise(function(resolve,reject){
-      var url=URL.createObjectURL(file),img=new Image();
-      img.onload=function(){
-        try{
-          var scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
-          var canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Your browser could not prepare this photo.");
-          ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          canvas.toBlob(function(blob){URL.revokeObjectURL(url);if(blob)resolve(blob);else reject(new Error("Photo conversion failed. Try a JPG or PNG photo."));},"image/jpeg",0.82);
-        }catch(err){URL.revokeObjectURL(url);reject(err);}
-      };
-      img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("This image could not be opened. Try saving it as JPG first."));};
-      img.src=url;
-    });
-  }
-  $("upPhotos").addEventListener("click",async function(){
-    var files=Array.prototype.slice.call($("photos").files||[]),button=$("upPhotos"),success=0;
-    if(!files.length){message("Please choose one or more photos first.","err");return;}
-    button.disabled=true;
-    try{
-      for(var i=0;i<files.length;i++){
-        message("Preparing photo "+(i+1)+" of "+files.length+"…");
-        var blob=await jpegBlob(files[i]);
-        message("Uploading photo "+(i+1)+" of "+files.length+"…");
-        var query="?category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value);
-        await request("POST",query,blob);success++;
-      }
-      $("photos").value="";
-      await load();
-      message(success+" photo(s) uploaded successfully. They are now listed below.","good");
-    }catch(err){message("Photo upload stopped: "+err.message+(success?" ("+success+" uploaded.)":""),"err");}
-    finally{button.disabled=false;}
-  });
-  $("upVideos").addEventListener("click",async function(){
-    var files=Array.prototype.slice.call($("videos").files||[]),button=$("upVideos"),success=0;
-    if(!files.length){message("Please choose an MP4 or WebM video first.","err");return;}
-    button.disabled=true;
-    try{
-      for(var f=0;f<files.length;f++){
-        var file=files[f];
-        if(!/^video\/(mp4|webm)$/.test(file.type)||file.size<1||file.size>50*1024*1024)throw new Error(file.name+": use MP4 or WebM up to 50 MB.");
-        var id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
-        var chunkSize=3*1024*1024,count=Math.ceil(file.size/chunkSize);
-        for(var part=0;part<count;part++){
-          message("Uploading "+file.name+" · part "+(part+1)+" of "+count+"…");
-          await request("POST","?action=video-chunk&uploadId="+id+"&part="+part+"&category="+encodeURIComponent($("cat").value),file.slice(part*chunkSize,Math.min(file.size,(part+1)*chunkSize)));
-        }
-        await request("POST","?action=video-finish&uploadId="+id+"&count="+count+"&size="+file.size+"&contentType="+encodeURIComponent(file.type)+"&category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value));
-        success++;
-      }
-      $("videos").value="";await load();message(success+" video(s) uploaded successfully.","good");
-    }catch(err){message("Video upload stopped: "+err.message+(success?" ("+success+" uploaded.)":""),"err");}
-    finally{button.disabled=false;}
-  });
-  $("out").addEventListener("click",function(){fetch("/api/login",{method:"DELETE",credentials:"same-origin"}).finally(function(){location.reload();});});
-  message("Owner dashboard ready. Choose a photo and press Upload photos.","good");
-  load();
+"use strict";
+var $=function(id){return document.getElementById(id);},items=[],active="all";
+var cats={communion:"Communion & Birthdays",festival:"Festivals",wedding:"Weddings",decoration:"Decorations"};
+function msg(t,k){$("message").className="message "+(k||"");$("message").textContent=t;}
+function endpoint(q){return "/api/admin"+(q||"");}
+async function api(method,q,body){var r=await fetch(endpoint(q),{method:method,body:body,credentials:"same-origin",cache:"no-store"});var d={};try{d=await r.json();}catch(e){}if(r.status===401){msg("Your login has expired. Please sign in again.","err");throw Error("Sign-in expired");}if(!r.ok)throw Error(d.error||"Server error "+r.status);return d;}
+function render(){
+$("total").textContent=items.length;$("photosCount").textContent=items.filter(x=>x.type==="image").length;$("videosCount").textContent=items.filter(x=>x.type==="video").length;
+$("libraryCount").textContent=items.length+" items";
+var f=$("filters");f.innerHTML="";[["all","All media"],...Object.entries(cats)].forEach(function(pair){var b=document.createElement("button");b.className="filter"+(active===pair[0]?" active":"");b.textContent=pair[1];b.onclick=function(){active=pair[0];render();};f.appendChild(b);});
+var grid=$("mediaGrid");grid.innerHTML="";var shown=items.filter(x=>active==="all"||x.category===active);$("empty").hidden=shown.length>0;
+shown.forEach(function(item){var card=document.createElement("article");card.className="media-card";var media=document.createElement(item.type==="video"?"video":"img");media.className="preview";if(item.type==="video"){media.src="/api/video/"+encodeURIComponent(item.id);media.controls=true;media.preload="metadata";}else{media.src="/api/img/"+encodeURIComponent(item.id);media.alt=item.caption||"Gallery photo";media.loading="lazy";}
+var info=document.createElement("div");info.className="media-info";var title=document.createElement("div");title.className="media-title";title.textContent=item.caption||"Untitled media";var meta=document.createElement("div");meta.className="meta";meta.textContent=(item.type==="video"?"VIDEO":"PHOTO")+" · "+(cats[item.category]||"Event");var actions=document.createElement("div");actions.className="media-actions";
+var edit=document.createElement("button");edit.className="btn";edit.textContent="Edit";edit.onclick=async function(){var cap=prompt("Edit caption (up to 80 characters):",item.caption||"");if(cap===null)return;var category=prompt("Category: communion, festival, wedding, decoration",item.category||"decoration");if(category===null)return;category=category.trim().toLowerCase();if(!cats[category]){msg("Please use a valid category: communion, festival, wedding or decoration.","err");return;}edit.disabled=true;try{await api("PATCH","",JSON.stringify({id:item.id,caption:cap,category:category}));await load();msg("Media details updated.","good");}catch(e){msg("Could not update: "+e.message,"err");}finally{edit.disabled=false;}};
+var del=document.createElement("button");del.className="btn danger";del.textContent="Delete";del.onclick=async function(){if(!confirm("Permanently delete this "+item.type+" from the website?"))return;del.disabled=true;try{await api("DELETE","?id="+encodeURIComponent(item.id));await load();msg("Media deleted successfully.","good");}catch(e){msg("Delete failed: "+e.message,"err");del.disabled=false;}};
+actions.append(edit,del);info.append(title,meta,actions);card.append(media,info);grid.append(card);});
+}
+async function load(){try{var r=await fetch("/api/gallery",{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw Error("Gallery request failed ("+r.status+")");items=await r.json();if(!Array.isArray(items))throw Error("Unexpected gallery response");render();}catch(e){msg("Could not load media library: "+e.message,"err");}}
+function compress(file){return new Promise(function(resolve,reject){var url=URL.createObjectURL(file),img=new Image();img.onload=function(){try{var scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));var ctx=c.getContext("2d");if(!ctx)throw Error("Photo processing is not supported by this browser");ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(function(blob){URL.revokeObjectURL(url);blob?resolve(blob):reject(Error("Could not prepare this photo"));},"image/jpeg",.84);}catch(e){URL.revokeObjectURL(url);reject(e);}};img.onerror=function(){URL.revokeObjectURL(url);reject(Error("Could not read "+file.name));};img.src=url;});}
+$("uploadPhotos").onclick=async function(){var files=Array.from($("photoFiles").files||[]);if(!files.length){msg("Choose at least one photo first.","err");return;}var b=this;b.disabled=true;var done=0;try{for(var i=0;i<files.length;i++){msg("Preparing "+files[i].name+" ("+(i+1)+"/"+files.length+")…");var blob=await compress(files[i]);msg("Uploading photo "+(i+1)+" of "+files.length+"…");await api("POST","?category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value),blob);done++;} $("photoFiles").value="";await load();msg(done+" photo(s) uploaded. They are now in your library.","good");}catch(e){msg("Photo upload failed: "+e.message,"err");}finally{b.disabled=false;}};
+$("uploadVideos").onclick=async function(){var files=Array.from($("videoFiles").files||[]);if(!files.length){msg("Choose at least one MP4 or WebM video first.","err");return;}var b=this;b.disabled=true;var done=0;try{for(var f of files){if(!["video/mp4","video/webm"].includes(f.type)||!f.size||f.size>50*1024*1024)throw Error(f.name+": use MP4 or WebM up to 50 MB.");var id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12),chunk=2*1024*1024,count=Math.ceil(f.size/chunk);for(var p=0;p<count;p++){msg("Uploading "+f.name+" · part "+(p+1)+"/"+count);await api("POST","?action=video-chunk&uploadId="+id+"&part="+p+"&category="+encodeURIComponent($("cat").value),f.slice(p*chunk,Math.min(f.size,(p+1)*chunk)));}await api("POST","?action=video-finish&uploadId="+id+"&count="+count+"&size="+f.size+"&contentType="+encodeURIComponent(f.type)+"&category="+encodeURIComponent($("cat").value)+"&caption="+encodeURIComponent($("cap").value));done++;} $("videoFiles").value="";await load();msg(done+" video(s) uploaded successfully.","good");}catch(e){msg("Video upload failed: "+e.message,"err");}finally{b.disabled=false;}};
+$("refresh").onclick=function(){msg("Refreshing library…");load();};$("out").onclick=function(){fetch("/api/login",{method:"DELETE",credentials:"same-origin"}).finally(function(){location.href="/owner";});};
+load();
 })();
 </script></body></html>`;
 
-const LOGIN = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Sign in</title>\n<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07050f;color:#f3f0fa;font:16px/1.5 system-ui,sans-serif;padding:16px}\nform{width:100%;max-width:340px}h1{font-size:1.3rem;margin:0 0 16px}label{display:block;font-weight:600;margin-bottom:6px}\ninput{width:100%;padding:14px;border-radius:10px;border:1px solid #2b2640;background:#0d0a18;color:#f3f0fa;font:inherit}\nbutton{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:#ffb23e;color:#1a1200;font:700 1rem system-ui;cursor:pointer}\n#e{color:#ff7a7a;min-height:1.5em;margin-top:10px}:focus-visible{outline:3px solid #ffb23e;outline-offset:2px}</style></head>\n<body><form id=\"f\"><h1>Owner sign in</h1><label for=\"p\">Password</label><input id=\"p\" type=\"password\" autocomplete=\"current-password\" required>\n<button type=\"submit\">Sign in</button><div id=\"e\" role=\"alert\"></div></form>\n<script>document.getElementById(\"f\").onsubmit=function(ev){ev.preventDefault();var e=document.getElementById(\"e\");e.textContent=\"\";\nfetch(\"/api/login\",{method:\"POST\",headers:{\"content-type\":\"application/json\"},body:JSON.stringify({password:document.getElementById(\"p\").value})})\n.then(function(r){if(r.ok)location.reload();else e.textContent=\"Wrong password. Try again.\"}).catch(function(){e.textContent=\"No connection. Try again.\"})}</script></body></html>";
+const LOGIN = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MS MEDIA · Owner sign in</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b10;color:#f5f3f8;font:15px system-ui;padding:20px}.card{width:100%;max-width:390px;padding:32px;background:#15151e;border:1px solid #30303c;border-radius:18px}.mark{width:44px;height:44px;display:grid;place-items:center;background:#eab65c;color:#211706;border-radius:13px;font-weight:900;font-size:21px}h1{font-size:23px;margin:22px 0 4px}.muted{color:#9998a8;font-size:13px;margin:0 0 22px}label{display:block;font-size:12px;margin-bottom:7px}input{width:100%;padding:13px;border-radius:9px;border:1px solid #353542;background:#0d0d14;color:white;font:inherit}button{width:100%;padding:13px;border:0;border-radius:9px;background:#eab65c;color:#211706;font-weight:800;margin-top:14px;cursor:pointer}#err{color:#f08080;min-height:24px;margin-top:12px;font-size:12px}</style></head><body><form class="card" id="form"><div class="mark">M</div><h1>Welcome back</h1><p class="muted">Sign in to your MS MEDIA owner workspace.</p><label for="password">Owner password</label><input id="password" type="password" autocomplete="current-password" required><button id="submit" type="submit">Sign in to dashboard</button><div id="err" role="alert"></div></form><script>document.getElementById("form").onsubmit=async function(e){e.preventDefault();var b=document.getElementById("submit"),err=document.getElementById("err");b.disabled=true;b.textContent="Signing in…";err.textContent="";try{var r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify({password:document.getElementById("password").value})});if(r.ok)location.reload();else err.textContent=r.status===401?"Incorrect password. Please try again.":"Sign-in failed. Please try again.";}catch(e){err.textContent="Connection error. Check your internet and try again.";}finally{b.disabled=false;b.textContent="Sign in to dashboard";}};</script></body></html>`;
 
-export default async (req) =>
-  new Response(isOwner(req) ? APP : LOGIN, {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "x-frame-options": "DENY" }
-  });
-
+export default async (req) => new Response(isOwner(req) ? APP : LOGIN, {
+  headers: { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "x-robots-tag":"noindex, nofollow", "x-frame-options":"DENY" }
+});
 export const config = { path: "/owner" };

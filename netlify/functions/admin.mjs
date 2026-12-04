@@ -79,6 +79,21 @@ export default async (req) => {
     return json({ ok: true, id });
   }
 
+  if (req.method === "PATCH") {
+    let body = {};
+    try { body = await req.json(); } catch {}
+    const id = body.id;
+    if (!safeId(id)) return json({ error: "Invalid media id" }, 400);
+    const item = index.find((p) => p.id === id);
+    if (!item) return json({ error: "Media not found" }, 404);
+    const category = body.category;
+    if (!CATEGORIES.includes(category)) return json({ error: "Pick a valid event type" }, 400);
+    item.category = category;
+    item.caption = String(body.caption || "").slice(0, 80);
+    await meta.setJSON("index", index);
+    return json({ ok: true, item });
+  }
+
   if (req.method === "DELETE") {
     const id = url.searchParams.get("id");
     if (!safeId(id)) return json({ error: "Invalid media id" }, 400);
