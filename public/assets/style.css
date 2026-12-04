@@ -132,3 +132,7 @@ a.tile{display:block}
 .services{grid-template-columns:repeat(4,1fr)}.tile{height:440px}.empty{color:#fff9;padding:28px 0;text-align:center}
 @media(max-width:900px){.services{grid-template-columns:repeat(2,1fr)}.tile{height:300px}}
 @media(max-width:600px){.services{grid-template-columns:1fr}}
+
+.shot video{width:100%;height:100%;object-fit:cover;display:block}
+.shot.video-shot span{font-weight:700}
+dialog video{max-width:92vw;max-height:74vh;margin:auto;border-radius:14px;background:#000}

@@ -19,10 +19,17 @@ $$('[data-event]').forEach(a=>a.addEventListener('click',()=>{if(form)form.event
 const filt=b=>{$$('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));const sec=b.closest('section'),g=sec.querySelector('.gallery');g.classList.toggle('flat',b.dataset.f!=='all');$$('.shot',g).forEach(s=>s.hidden=b.dataset.f!=='all'&&s.dataset.c!==b.dataset.f);const m=sec.querySelector('.empty');if(m)m.hidden=$$('.shot',g).some(s=>!s.hidden)};
 $$('.filters button').forEach(b=>b.onclick=()=>filt(b));
 const LB={communion:'Holy Communion & Birthdays',festival:'Festivals',wedding:'Weddings',decoration:'Decorations'},lg=$$('[data-live-gallery]');
-if(lg.length)fetch('/api/gallery').then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{lg.forEach(g=>{list.slice().reverse().forEach(p=>{const t=p.caption||LB[p.category]||'',b=document.createElement('button'),i=document.createElement('img'),s=document.createElement('span');b.type='button';b.className='shot';b.dataset.c=p.category;i.src='/api/img/'+p.id;i.alt=t;i.loading='lazy';s.textContent=t;b.append(i,s);g.prepend(b)});const lim=+g.dataset.limit;if(lim)$$('.shot',g).slice(lim).forEach(s=>s.remove())});const on=$('.filters button[aria-pressed=true]');if(on)filt(on)});
+if(lg.length)fetch('/api/gallery').then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{lg.forEach(g=>{list.slice().reverse().forEach(p=>{const t=p.caption||LB[p.category]||'',b=document.createElement('button'),s=document.createElement('span');b.type='button';b.className='shot';b.dataset.c=p.category;
+if(p.type==='video'){const v=document.createElement('video');v.src='/api/video/'+p.id;v.muted=true;v.playsInline=true;v.preload='metadata';b.append(v);b.classList.add('video-shot')}
+else{const i=document.createElement('img');i.src='/api/img/'+p.id;i.alt=t;i.loading='lazy';b.append(i)}
+s.textContent=(p.type==='video'?'▶ ':'')+t;b.append(s);g.prepend(b)});const lim=+g.dataset.limit;if(lim)$$('.shot',g).slice(lim).forEach(s=>s.remove())});const on=$('.filters button[aria-pressed=true]');if(on)filt(on)});
 const box=$('dialog');
-if(box){let cur;const show=s=>{cur=s;const i=s.querySelector('img'),o=box.querySelector('img');o.src=i.src;o.alt=i.alt;box.querySelector('p').textContent=s.textContent};
+if(box){let cur;const img=box.querySelector('img'),vid=box.querySelector('video');
+const show=s=>{cur=s;const v=s.querySelector('video'),i=s.querySelector('img');box.querySelector('p').textContent=s.textContent;
+if(v){img.hidden=true;img.removeAttribute('src');vid.hidden=false;vid.src=v.src;vid.currentTime=0;vid.play().catch(()=>{})}
+else{vid.pause();vid.removeAttribute('src');vid.load();vid.hidden=true;img.hidden=false;img.src=i.src;img.alt=i.alt}};
 const step=k=>{const a=$$('.shot',cur.closest('.gallery')).filter(s=>!s.hidden);show(a[(a.indexOf(cur)+k+a.length)%a.length])};
 document.addEventListener('click',e=>{const s=e.target.closest('.shot');if(s){show(s);box.showModal()}});
 box.onclick=e=>{if(e.target===box||e.target.hasAttribute('data-close'))box.close();else if(e.target.dataset.step)step(+e.target.dataset.step)};
+box.onclose=()=>{vid.pause();vid.removeAttribute('src');vid.load()};
 box.onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)}}
